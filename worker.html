@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Monthly Worker Report</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        body{
+            font-family:Arial;
+            margin:0;
+            background:#f4f6f9;
+        }
+        header{
+            background:#2c3e50;
+            color:white;
+            text-align:center;
+            padding:15px;
+        }
+        .container{
+            padding:20px;
+        }
+        input,button{
+            padding:8px;
+            margin:5px;
+        }
+        button{
+            background:#3498db;
+            color:white;
+            border:none;
+            border-radius:4px;
+            cursor:pointer;
+        }
+        table{
+            width:100%;
+            border-collapse:collapse;
+            margin-top:15px;
+        }
+        th,td{
+            border:1px solid #ccc;
+            padding:10px;
+            text-align:center;
+        }
+        th{
+            background:#3498db;
+            color:white;
+        }
+        h3{
+            margin-top:20px;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h2>Monthly Worker Payment Report</h2>
+</header>
+
+<div class="container">
+
+    Select Month:
+    <input type="month" id="month">
+    <button onclick="loadMonthly()">View</button>
+    <button onclick="downloadPDF()">Download PDF</button>
+
+    <div id="result"></div>
+
+</div>
+
+<script>
+
+function loadMonthly(){
+    let month = document.getElementById("month").value;
+    if(!month) return alert("Select Month");
+
+    let data = JSON.parse(localStorage.getItem("advancePro")) || {};
+    let summary = {};
+    let grandTotal = 0;
+
+    for(let name in data){
+        data[name].forEach(item=>{
+            if(item.month === month){
+                if(!summary[name]) summary[name] = 0;
+                summary[name] += item.pay;
+                grandTotal += item.pay;
+            }
+        });
+    }
+
+    let html = "<table><tr><th>Name</th><th>Payment</th><th>Total</th></tr>";
+
+    for(let name in summary){
+        html += `
+            <tr>
+                <td>${name}</td>
+                <td>৳${summary[name]}</td>
+                <td>৳${summary[name]}</td>
+            </tr>
+        `;
+    }
+
+    html += "</table>";
+    html += "<h3>Grand Total ৳"+grandTotal+"</h3>";
+
+    document.getElementById("result").innerHTML = html;
+}
+
+function downloadPDF(){
+    const { jsPDF } = window.jspdf;
+    let doc = new jsPDF();
+
+    let month = document.getElementById("month").value;
+    if(!month) return alert("Select Month");
+
+    let data = JSON.parse(localStorage.getItem("advancePro")) || {};
+    let summary = {};
+    let grandTotal = 0;
+
+    doc.text("Monthly Worker Payment Report",20,20);
+    doc.text("Month: "+month,20,30);
+
+    let y = 40;
+
+    for(let name in data){
+        data[name].forEach(item=>{
+            if(item.month === month){
+                if(!summary[name]) summary[name] = 0;
+                summary[name] += item.pay;
+                grandTotal += item.pay;
+            }
+        });
+    }
+
+    for(let name in summary){
+        doc.text(name+" - ৳"+summary[name],20,y);
+        y+=10;
+    }
+
+    doc.text("Grand Total: ৳"+grandTotal,20,y+10);
+
+    doc.save("Monthly_Report_"+month+".pdf");
+}
+
+</script>
+
+</body>
+</html>

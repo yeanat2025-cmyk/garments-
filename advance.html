@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Advance System</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+body{font-family:Arial;margin:0;background:#eef2f7}
+header{background:#2c3e50;color:#fff;text-align:center;padding:15px}
+.container{padding:20px}
+input,select,button{padding:8px;margin:5px}
+button{background:#3498db;color:white;border:none;border-radius:4px}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{border:1px solid #ccc;padding:8px;text-align:center}
+th{background:#3498db;color:white}
+#loginBox{
+    position:fixed;
+    top:0;left:0;
+    width:100%;height:100%;
+    background:#2c3e50;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    color:white;
+}
+#loginBox input{padding:10px;margin:10px}
+</style>
+</head>
+<body>
+
+<div id="loginBox">
+<h2>🔐 Enter Password</h2>
+<input type="password" id="pass" placeholder="Password">
+<button onclick="checkPass()">Login</button>
+</div>
+
+<header>
+<h2>Advance Management</h2>
+<p id="today"></p>
+</header>
+
+<div class="container" id="mainContent" style="display:none;">
+
+<h3>Create Name</h3>
+<input type="text" id="name" placeholder="Worker Name">
+<button onclick="addName()">Save</button>
+<button onclick="deleteName()">Delete Name</button>
+
+<hr>
+
+<h3>Add Payment</h3>
+<select id="worker"></select>
+<input type="number" id="amount" placeholder="Amount">
+<button onclick="addPayment()">Add</button>
+
+<hr>
+
+<input type="month" id="monthFilter">
+<button onclick="viewData()">View</button>
+
+<div id="result"></div>
+
+</div>
+
+<script>
+let data = JSON.parse(localStorage.getItem("advancePro")) || {};
+document.getElementById("today").innerText="Today: "+new Date().toLocaleDateString();
+
+function checkPass(){
+let p=document.getElementById("pass").value;
+if(p==="Ashik123"){
+document.getElementById("loginBox").style.display="none";
+document.getElementById("mainContent").style.display="block";
+}else{
+alert("Wrong Password!");
+}
+}
+
+function save(){localStorage.setItem("advancePro",JSON.stringify(data));}
+
+function loadNames(){
+let w=document.getElementById("worker");
+w.innerHTML="";
+for(let n in data){
+let op=document.createElement("option");
+op.value=n; op.textContent=n;
+w.appendChild(op);
+}}
+loadNames();
+
+function addName(){
+let n=document.getElementById("name").value;
+if(!n)return alert("Enter Name");
+if(!data[n])data[n]=[];
+save(); loadNames();
+document.getElementById("name").value="";
+}
+
+function deleteName(){
+let n=document.getElementById("worker").value;
+delete data[n];
+save(); loadNames();
+document.getElementById("result").innerHTML="";
+}
+
+function addPayment(){
+let n=document.getElementById("worker").value;
+let amt=document.getElementById("amount").value;
+if(!amt)return alert("Enter Amount");
+
+let now=new Date();
+let month=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+
+data[n].push({
+date:now.toLocaleDateString(),
+month:month,
+pay:parseFloat(amt)
+});
+save();
+document.getElementById("amount").value="";
+alert("Added");
+}
+
+function viewData(){
+let n=document.getElementById("worker").value;
+let filter=document.getElementById("monthFilter").value;
+let html="<table><tr><th>Date</th><th>Amount</th></tr>";
+let total=0;
+
+data[n].forEach(item=>{
+if(!filter || item.month===filter){
+total+=item.pay;
+html+=`<tr><td>${item.date}</td><td>৳${item.pay}</td></tr>`;
+}});
+html+="</table><h3>Total ৳"+total+"</h3>";
+html+=`<button onclick="pdf('${n}','${filter}')">Download PDF</button>`;
+document.getElementById("result").innerHTML=html;
+}
+
+function pdf(n,filter){
+const { jsPDF } = window.jspdf;
+let doc=new jsPDF();
+doc.text("Advance Report",20,20);
+doc.text("Name: "+n,20,30);
+let y=40,total=0;
+data[n].forEach(item=>{
+if(!filter||item.month===filter){
+doc.text(item.date+" - ৳"+item.pay,20,y);
+y+=10; total+=item.pay;
+}});
+doc.text("Total: ৳"+total,20,y+10);
+doc.save(n+"_advance.pdf");
+}
+</script>
+
+</body>
+</html>

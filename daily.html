@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Daily Report</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+body{font-family:Arial;margin:0;background:#f9fafc}
+header{background:#34495e;color:white;text-align:center;padding:15px}
+.container{padding:20px}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{border:1px solid #ccc;padding:8px;text-align:center}
+th{background:#3498db;color:white}
+button{padding:8px;background:#3498db;color:white;border:none}
+</style>
+</head>
+<body>
+
+<header>
+<h2>Daily Worker Payment</h2>
+</header>
+
+<div class="container">
+
+<input type="date" id="date">
+<button onclick="loadDaily()">View</button>
+<button onclick="pdf()">PDF</button>
+
+<div id="result"></div>
+
+</div>
+
+<script>
+function format(d){return new Date(d).toLocaleDateString();}
+function loadDaily(){
+let chosen=document.getElementById("date").value;
+let date=chosen?format(chosen):new Date().toLocaleDateString();
+
+let data=JSON.parse(localStorage.getItem("advancePro"))||{};
+let summary={},total=0;
+
+for(let n in data){
+data[n].forEach(item=>{
+if(item.date===date){
+if(!summary[n])summary[n]=0;
+summary[n]+=item.pay;
+total+=item.pay;
+}});
+}
+
+let html="<table><tr><th>Name</th><th>Total</th></tr>";
+for(let n in summary){
+html+=`<tr><td>${n}</td><td>৳${summary[n]}</td></tr>`;
+}
+html+="</table><h3>Total ৳"+total+"</h3>";
+document.getElementById("result").innerHTML=html;
+}
+
+function pdf(){
+const { jsPDF } = window.jspdf;
+let doc=new jsPDF();
+let data=JSON.parse(localStorage.getItem("advancePro"))||{};
+let date=document.getElementById("date").value?
+format(document.getElementById("date").value):
+new Date().toLocaleDateString();
+
+doc.text("Daily Report",20,20);
+doc.text("Date: "+date,20,30);
+
+let y=40,total=0;
+for(let n in data){
+data[n].forEach(item=>{
+if(item.date===date){
+doc.text(n+" - ৳"+item.pay,20,y);
+y+=10; total+=item.pay;
+}});
+}
+doc.text("Total: ৳"+total,20,y+10);
+doc.save("Daily_Report.pdf");
+}
+loadDaily();
+</script>
+
+</body>
+</html>
